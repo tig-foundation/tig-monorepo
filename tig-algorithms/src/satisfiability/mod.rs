@@ -288,7 +288,8 @@
 
 // c001_a145
 
-// c001_a146
+pub mod sat_talos_v2;
+pub use sat_talos_v2 as c001_a146;
 
 // c001_a147
 
