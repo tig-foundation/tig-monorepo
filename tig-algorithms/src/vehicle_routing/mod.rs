@@ -262,7 +262,8 @@
 
 // c002_a132
 
-// c002_a133
+pub mod autan;
+pub use autan as c002_a133;
 
 // c002_a134
 
