@@ -260,7 +260,8 @@
 
 // c002_a131
 
-// c002_a132
+pub mod hgs_epure_ep3;
+pub use hgs_epure_ep3 as c002_a132;
 
 // c002_a133
 
