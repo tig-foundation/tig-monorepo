@@ -264,7 +264,8 @@
 
 // c002_a133
 
-// c002_a134
+pub mod hgs_epure_ep4;
+pub use hgs_epure_ep4 as c002_a134;
 
 // c002_a135
 
