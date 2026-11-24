@@ -128,7 +128,8 @@
 
 // c008_a065
 
-// c008_a066
+pub mod stormvault3;
+pub use stormvault3 as c008_a066;
 
 // c008_a067
 
