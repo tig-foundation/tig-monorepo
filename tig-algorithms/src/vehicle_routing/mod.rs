@@ -258,7 +258,8 @@
 
 // c002_a130
 
-// c002_a131
+pub mod hgs_epure_ep2;
+pub use hgs_epure_ep2 as c002_a131;
 
 // c002_a132
 
