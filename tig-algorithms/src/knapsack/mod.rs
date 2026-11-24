@@ -326,7 +326,8 @@
 
 // c003_a164
 
-// c003_a165
+pub mod haversack;
+pub use haversack as c003_a165;
 
 // c003_a166
 
