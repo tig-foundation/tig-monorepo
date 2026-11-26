@@ -130,7 +130,8 @@
 
 // c008_a066
 
-// c008_a067
+pub mod energy_talos_v2_1;
+pub use energy_talos_v2_1 as c008_a067;
 
 // c008_a068
 
