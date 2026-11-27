@@ -1,0 +1,443 @@
+super::flow_shop::define_reference_dispatch!();
+use anyhow::{anyhow, Result};
+use rand::seq::SliceRandom;
+use rand::{rngs::SmallRng, Rng, SeedableRng};
+use std::cmp::Ordering;
+use std::collections::HashMap;
+use tig_challenges::job_scheduling::{Challenge, Solution};
+
+const WORK_MIN_WEIGHT: f64 = 0.3;
+// The verifier's scoring reference extends the greedy gate's first ten seeded restarts.
+const GREEDY_RESTARTS: usize = 10;
+const SCORING_RESTARTS: usize = 200;
+
+fn average_processing_time(operation: &HashMap<usize, u32>) -> f64 {
+    if operation.is_empty() {
+        return 0.0;
+    }
+    let sum: u32 = operation.values().sum();
+    sum as f64 / operation.len() as f64
+}
+
+fn min_processing_time(operation: &HashMap<usize, u32>) -> f64 {
+    operation.values().copied().min().unwrap_or(0) as f64
+}
+
+fn earliest_end_time(
+    time: u32,
+    machine_available_time: &[u32],
+    operation: &HashMap<usize, u32>,
+) -> u32 {
+    let mut earliest_end = u32::MAX;
+    for (&machine_id, &proc_time) in operation.iter() {
+        let start = time.max(machine_available_time[machine_id]);
+        let end = start + proc_time;
+        if end < earliest_end {
+            earliest_end = end;
+        }
+    }
+    earliest_end
+}
+
+#[derive(Clone, Copy)]
+enum DispatchRule {
+    MostWorkRemaining,
+    MostOpsRemaining,
+    LeastFlexibility,
+    ShortestProcTime,
+    LongestProcTime,
+}
+
+#[derive(Clone, Copy)]
+struct Candidate {
+    job: usize,
+    priority: f64,
+    machine_end: u32,
+    proc_time: u32,
+    flexibility: usize,
+}
+
+fn better_candidate(candidate: &Candidate, best: &Candidate, eps: f64) -> bool {
+    if candidate.priority > best.priority + eps {
+        return true;
+    }
+    if (candidate.priority - best.priority).abs() <= eps {
+        if candidate.machine_end < best.machine_end {
+            return true;
+        }
+        if candidate.machine_end == best.machine_end {
+            if candidate.proc_time < best.proc_time {
+                return true;
+            }
+            if candidate.proc_time == best.proc_time {
+                if candidate.flexibility < best.flexibility {
+                    return true;
+                }
+                if candidate.flexibility == best.flexibility && candidate.job < best.job {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn run_dispatch_rule(
+    challenge: &Challenge,
+    job_products: &[usize],
+    product_work_times: &[Vec<f64>],
+    job_ops_len: &[usize],
+    job_total_work: &[f64],
+    rule: DispatchRule,
+    mut random_top_k: Option<(usize, &mut SmallRng)>,
+    routes: Option<&ready_jobs::Routes>,
+) -> Result<(Vec<Vec<(usize, u32)>>, u32)> {
+    if let Some(routes) = routes {
+        return Ok(routes.dispatch(
+            challenge.num_machines,
+            job_products,
+            product_work_times,
+            job_total_work,
+            rule,
+            random_top_k,
+        ));
+    }
+    let num_jobs = challenge.num_jobs;
+    let num_machines = challenge.num_machines;
+
+    let mut job_next_op_idx = vec![0usize; num_jobs];
+    let mut job_ready_time = vec![0u32; num_jobs];
+    let mut machine_available_time = vec![0u32; num_machines];
+    let mut job_schedule = job_ops_len
+        .iter()
+        .map(|&ops_len| Vec::with_capacity(ops_len))
+        .collect::<Vec<_>>();
+    let mut job_remaining_work = job_total_work.to_vec();
+
+    let mut remaining_ops = job_ops_len.iter().sum::<usize>();
+    let mut time = 0u32;
+    let eps = 1e-9_f64;
+    let mut candidates: Vec<Candidate> = Vec::new();
+
+    while remaining_ops > 0 {
+        let mut available_machines = (0..num_machines)
+            .filter(|&m| machine_available_time[m] <= time)
+            .collect::<Vec<usize>>();
+        if let Some((_, ref mut rng)) = random_top_k {
+            available_machines.shuffle(*rng);
+        }
+
+        let mut scheduled_any = false;
+        for &machine in available_machines.iter() {
+            let mut best_candidate: Option<Candidate> = None;
+            candidates.clear();
+            for job in 0..num_jobs {
+                if job_next_op_idx[job] >= job_ops_len[job] {
+                    continue;
+                }
+                if job_ready_time[job] > time {
+                    continue;
+                }
+                let product = job_products[job];
+                let op_idx = job_next_op_idx[job];
+                let op_times = &challenge.product_processing_times[product][op_idx];
+                let proc_time = match op_times.get(&machine) {
+                    Some(&value) => value,
+                    None => continue,
+                };
+                let earliest_end = earliest_end_time(time, &machine_available_time, op_times);
+                let machine_end = time.max(machine_available_time[machine]) + proc_time;
+                if machine_end != earliest_end {
+                    continue;
+                }
+                let flexibility = op_times.len();
+                let priority = match rule {
+                    DispatchRule::MostWorkRemaining => job_remaining_work[job],
+                    DispatchRule::MostOpsRemaining => {
+                        (job_ops_len[job] - job_next_op_idx[job]) as f64
+                    }
+                    DispatchRule::LeastFlexibility => -(flexibility as f64),
+                    DispatchRule::ShortestProcTime => -(proc_time as f64),
+                    DispatchRule::LongestProcTime => proc_time as f64,
+                };
+                let candidate = Candidate {
+                    job,
+                    priority,
+                    machine_end,
+                    proc_time,
+                    flexibility,
+                };
+                if random_top_k.is_some() {
+                    candidates.push(candidate);
+                } else if best_candidate
+                    .as_ref()
+                    .map_or(true, |best| better_candidate(&candidate, best, eps))
+                {
+                    best_candidate = Some(candidate);
+                }
+            }
+            if let Some((top_k, ref mut rng)) = random_top_k {
+                if !candidates.is_empty() {
+                    candidates.sort_by(|a, b| {
+                        let ord = b
+                            .priority
+                            .partial_cmp(&a.priority)
+                            .unwrap_or(Ordering::Equal);
+                        if ord != Ordering::Equal {
+                            return ord;
+                        }
+                        let ord = a.machine_end.cmp(&b.machine_end);
+                        if ord != Ordering::Equal {
+                            return ord;
+                        }
+                        let ord = a.proc_time.cmp(&b.proc_time);
+                        if ord != Ordering::Equal {
+                            return ord;
+                        }
+                        let ord = a.flexibility.cmp(&b.flexibility);
+                        if ord != Ordering::Equal {
+                            return ord;
+                        }
+                        a.job.cmp(&b.job)
+                    });
+                    let k = top_k.min(candidates.len());
+                    let pick = rng.gen_range(0..k);
+                    best_candidate = Some(candidates[pick]);
+                }
+            }
+
+            if let Some(candidate) = best_candidate {
+                let job = candidate.job;
+                let product = job_products[job];
+                let op_idx = job_next_op_idx[job];
+                let proc_time = candidate.proc_time;
+                let start_time = time.max(machine_available_time[machine]);
+                let end_time = start_time + proc_time;
+                job_schedule[job].push((machine, start_time));
+                job_next_op_idx[job] += 1;
+                job_ready_time[job] = end_time;
+                machine_available_time[machine] = end_time;
+                job_remaining_work[job] -= product_work_times[product][op_idx];
+                if job_remaining_work[job] < 0.0 {
+                    job_remaining_work[job] = 0.0;
+                }
+                remaining_ops -= 1;
+                scheduled_any = true;
+            }
+        }
+
+        if remaining_ops == 0 {
+            break;
+        }
+
+        let mut next_time: Option<u32> = None;
+        for &t in machine_available_time.iter() {
+            if t > time {
+                next_time = Some(next_time.map_or(t, |best| best.min(t)));
+            }
+        }
+        for job in 0..num_jobs {
+            if job_next_op_idx[job] < job_ops_len[job] && job_ready_time[job] > time {
+                let t = job_ready_time[job];
+                next_time = Some(next_time.map_or(t, |best| best.min(t)));
+            }
+        }
+        time = next_time.ok_or_else(|| {
+            if scheduled_any {
+                anyhow!("No next event time found while operations remain unscheduled")
+            } else {
+                anyhow!("No schedulable operations remain; dispatching rules stalled")
+            }
+        })?;
+    }
+
+    let makespan = job_ready_time.iter().copied().max().unwrap_or(0);
+    Ok((job_schedule, makespan))
+}
+
+pub(super) fn greedy_baseline(challenge: &Challenge) -> Result<Solution> {
+    baseline(challenge, GREEDY_RESTARTS, 0, None)
+}
+
+pub(super) fn scoring_baseline(challenge: &Challenge) -> Result<Solution> {
+    baseline(challenge, SCORING_RESTARTS, 2, None)
+}
+
+pub(super) fn flow_scoring_baseline(challenge: &Challenge) -> Result<Solution> {
+    // A job using a machine has at least this much processing left after
+    // its last visit. Combining that tail with mandatory machine work is a
+    // lower bound even before the rest of a dispatch restart is simulated.
+    let mut work = vec![0u32; challenge.num_machines];
+    let mut tail = vec![u32::MAX; challenge.num_machines];
+    for (ops, &count) in challenge
+        .product_processing_times
+        .iter()
+        .zip(&challenge.jobs_per_product)
+    {
+        let mut suffix = 0u32;
+        for op in ops.iter().rev() {
+            if op.len() != 1 {
+                return scoring_baseline(challenge);
+            }
+            let (&m, &t) = op.iter().next().unwrap();
+            let Some(total) = t
+                .checked_mul(count as u32)
+                .and_then(|load| work[m].checked_add(load))
+            else {
+                return scoring_baseline(challenge);
+            };
+            work[m] = total;
+            tail[m] = tail[m].min(suffix);
+            suffix = suffix.saturating_add(t);
+        }
+    }
+    for (w, tail) in work.iter_mut().zip(tail) {
+        if *w > 0 {
+            *w = w.saturating_add(tail);
+        }
+    }
+    baseline(challenge, SCORING_RESTARTS, 2, Some(&work))
+}
+
+fn baseline(
+    challenge: &Challenge,
+    restarts: usize,
+    refine_best: usize,
+    workload: Option<&[u32]>,
+) -> Result<Solution> {
+    let num_jobs = challenge.num_jobs;
+    let mut job_products = Vec::with_capacity(num_jobs);
+    for (product, count) in challenge.jobs_per_product.iter().enumerate() {
+        for _ in 0..*count {
+            job_products.push(product);
+        }
+    }
+    if job_products.len() != num_jobs {
+        return Err(anyhow!(
+            "Job count mismatch. Expected {}, got {}",
+            num_jobs,
+            job_products.len()
+        ));
+    }
+
+    let mut product_work_times = Vec::with_capacity(challenge.product_processing_times.len());
+    for product_ops in challenge.product_processing_times.iter() {
+        let mut work_ops = Vec::with_capacity(product_ops.len());
+        for op in product_ops.iter() {
+            let avg = average_processing_time(op);
+            let min = min_processing_time(op);
+            work_ops.push(avg * (1.0 - WORK_MIN_WEIGHT) + min * WORK_MIN_WEIGHT);
+        }
+        product_work_times.push(work_ops);
+    }
+
+    let mut job_ops_len = Vec::with_capacity(num_jobs);
+    let mut job_total_work: Vec<f64> = Vec::with_capacity(num_jobs);
+    for &product in job_products.iter() {
+        let work_ops = &product_work_times[product];
+        job_ops_len.push(work_ops.len());
+        job_total_work.push(work_ops.iter().sum());
+    }
+
+    let rules = [
+        DispatchRule::MostWorkRemaining,
+        DispatchRule::MostOpsRemaining,
+        DispatchRule::LeastFlexibility,
+        DispatchRule::ShortestProcTime,
+        DispatchRule::LongestProcTime,
+    ];
+
+    let routes = ready_jobs::Routes::from_challenge(challenge);
+    let mut best: Option<(Vec<Vec<(usize, u32)>>, u32)> = None;
+    for rule in rules.iter().copied() {
+        let result = run_dispatch_rule(
+            challenge,
+            &job_products,
+            &product_work_times,
+            &job_ops_len,
+            &job_total_work,
+            rule,
+            None,
+            routes.as_ref(),
+        )?;
+        if best.as_ref().map_or(true, |b| result.1 < b.1) {
+            best = Some(result);
+        }
+    }
+    let mut best = best.ok_or_else(|| anyhow!("No valid schedule produced"))?;
+
+    let fixed = workload.and_then(|_| {
+        flow_reference::FixedDispatch::new(
+            challenge,
+            &job_products,
+            &product_work_times,
+            &job_total_work,
+        )
+    });
+    let dispatch = |rule, k, seed, cutoff| {
+        let mut rng = SmallRng::seed_from_u64(seed);
+        if let (Some(fixed), Some(work)) = (&fixed, workload) {
+            return Ok(fixed.run(rule, k, &mut rng, work, cutoff));
+        }
+        run_dispatch_rule(
+            challenge,
+            &job_products,
+            &product_work_times,
+            &job_ops_len,
+            &job_total_work,
+            rule,
+            Some((k, &mut rng)),
+            routes.as_ref(),
+        )
+        .map(Some)
+    };
+    let mut rng = SmallRng::from_seed(challenge.seed);
+    let mut top_restarts: Vec<(u32, DispatchRule, usize, u64)> = Vec::new();
+    for _ in 0..restarts {
+        let seed = rng.r#gen::<u64>();
+        let rule = rules[rng.gen_range(0..rules.len())];
+        let k = rng.gen_range(2..=5);
+        // The second-best restart determines which refinements TIG runs.
+        // Ties with an earlier retained restart cannot displace it.
+        let cutoff = if refine_best == 0 {
+            best.1
+        } else if top_restarts.len() == refine_best {
+            top_restarts.last().unwrap().0
+        } else {
+            u32::MAX
+        };
+        let Some(result) = dispatch(rule, k, seed, cutoff)? else {
+            continue;
+        };
+        if refine_best > 0 {
+            top_restarts.push((result.1, rule, k, seed));
+            // TIG preserves discovery order when restart makespans tie.
+            top_restarts.sort_by_key(|restart| restart.0);
+            top_restarts.truncate(refine_best);
+        }
+        if result.1 < best.1 {
+            best = result;
+        }
+    }
+
+    for (_, rule, k, seed) in top_restarts {
+        for (attempt, local_k) in [k, k - 1, k + 1, k].into_iter().enumerate() {
+            let Some(result) = dispatch(
+                rule,
+                local_k.max(2),
+                seed.wrapping_add(1 + attempt as u64),
+                best.1,
+            )?
+            else {
+                continue;
+            };
+            if result.1 < best.1 {
+                best = result;
+            }
+        }
+    }
+
+    Ok(Solution {
+        job_schedule: best.0,
+    })
+}

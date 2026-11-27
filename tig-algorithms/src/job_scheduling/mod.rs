@@ -130,7 +130,8 @@
 
 // c007_a066
 
-// c007_a067
+pub mod krakatoa_talos;
+pub use krakatoa_talos as c007_a067;
 
 // c007_a068
 
