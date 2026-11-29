@@ -1,0 +1,35 @@
+# TIG Code Submission
+
+## Submission Details
+
+* **Challenge Name:** job_scheduling
+* **Algorithm Name:** lean_panther
+* **Copyright:** 2026 panther_zero  
+* **Identity of Submitter:** panther_zero 
+* **Identity of Creator of Algorithmic Method:** null
+* **Unique Algorithm Identifier (UAI):** null
+
+## References and Acknowledgments
+
+### Code References
+- FP Labs – `ember_krakatoa` (TIG c007_a056). This submission is that algorithm with the changes listed under Additional Notes.
+- FP Labs – `ember_pinatubo` (TIG c007_a062): an idea from it is reused, as described in the notes.
+
+## Additional Notes
+Changes, in order, each measured against the version before it on training and unseen instances of the track it targets, with every other track checked for regressions:
+- `swift_krakatoa` (TIG c007_a068): Changed only job_shop_engine.rs::settle_path, used only by the job_shop tabu search (tabu_search_phase_impl).
+- stop job_shop search once it stops paying, and a cheaper triage baseline
+- stall-based stops for the job_shop pipeline (early class-0 exit, class-1 old_final stall)
+
+## License
+
+The files in this folder are under the following licenses:
+* TIG Benchmarker Outbound License
+* TIG Commercial License
+* TIG Inbound Game License
+* TIG Innovator Outbound Game License
+* TIG Open Data License
+* TIG THV Game License
+
+Copies of the licenses can be obtained at:
+https://github.com/tig-foundation/tig-monorepo/tree/main/docs/licenses

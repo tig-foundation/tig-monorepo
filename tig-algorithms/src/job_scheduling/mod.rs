@@ -134,7 +134,8 @@
 
 // c007_a068
 
-// c007_a069
+pub mod lean_panther;
+pub use lean_panther as c007_a069;
 
 // c007_a070
 
