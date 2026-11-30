@@ -136,7 +136,8 @@
 
 // c007_a069
 
-// c007_a070
+pub mod rapid_panther;
+pub use rapid_panther as c007_a070;
 
 // c007_a071
 
