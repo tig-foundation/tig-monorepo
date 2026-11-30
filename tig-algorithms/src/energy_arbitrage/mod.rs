@@ -134,7 +134,8 @@
 
 // c008_a068
 
-// c008_a069
+pub mod dispatch_moment;
+pub use dispatch_moment as c008_a069;
 
 // c008_a070
 
