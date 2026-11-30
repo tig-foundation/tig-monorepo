@@ -138,7 +138,8 @@
 
 // c007_a070
 
-// c007_a071
+pub mod sharp_panther;
+pub use sharp_panther as c007_a071;
 
 // c007_a072
 
