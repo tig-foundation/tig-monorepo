@@ -272,7 +272,8 @@
 
 // c002_a137
 
-// c002_a138
+pub mod hgs_epure_ep8;
+pub use hgs_epure_ep8 as c002_a138;
 
 // c002_a139
 
