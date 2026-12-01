@@ -138,7 +138,8 @@
 
 // c008_a070
 
-// c008_a071
+pub mod harimox_v4;
+pub use harimox_v4 as c008_a071;
 
 // c008_a072
 
