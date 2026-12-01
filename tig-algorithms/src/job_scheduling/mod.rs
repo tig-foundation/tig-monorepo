@@ -140,7 +140,8 @@
 
 // c007_a071
 
-// c007_a072
+pub mod prime_panther;
+pub use prime_panther as c007_a072;
 
 // c007_a073
 
