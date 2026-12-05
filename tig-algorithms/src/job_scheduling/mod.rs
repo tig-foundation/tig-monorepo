@@ -146,7 +146,8 @@
 
 // c007_a074
 
-// c007_a075
+pub mod blitz2_panther;
+pub use blitz2_panther as c007_a075;
 
 // c007_a076
 
