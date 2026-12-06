@@ -280,7 +280,8 @@
 
 // c002_a141
 
-// c002_a142
+pub mod hgs_talos_v3;
+pub use hgs_talos_v3 as c002_a142;
 
 // c002_a143
 
