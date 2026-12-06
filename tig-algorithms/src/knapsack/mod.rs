@@ -330,7 +330,8 @@
 
 // c003_a166
 
-// c003_a167
+pub mod packsat_talos_v5;
+pub use packsat_talos_v5 as c003_a167;
 
 // c003_a168
 
