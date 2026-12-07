@@ -282,7 +282,8 @@
 
 // c002_a142
 
-// c002_a143
+pub mod hgs_ep11_ree_cypher;
+pub use hgs_ep11_ree_cypher as c002_a143;
 
 // c002_a144
 
