@@ -1,0 +1,7 @@
+.git
+**/target
+target-*
+tig-algorithms/lib
+**/.env
+*.so
+tig-benchmarker/db_data
