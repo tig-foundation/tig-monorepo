@@ -300,7 +300,8 @@
 
 // c001_a151
 
-// c001_a152
+pub mod sat_lumen;
+pub use sat_lumen as c001_a152;
 
 // c001_a153
 
