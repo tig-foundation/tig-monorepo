@@ -298,7 +298,8 @@ pub use sat_tailwalk_v8 as c001_a137;
 
 // c001_a141
 
-// c001_a142
+pub mod talos;
+pub use talos as c001_a142;
 
 // c001_a143
 
