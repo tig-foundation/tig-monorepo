@@ -146,7 +146,8 @@
 
 // c008_a074
 
-// c008_a075
+pub mod volt_convex;
+pub use volt_convex as c008_a075;
 
 // c008_a076
 
