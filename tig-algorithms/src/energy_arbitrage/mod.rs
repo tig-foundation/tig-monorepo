@@ -148,7 +148,8 @@
 
 // c008_a075
 
-// c008_a076
+pub mod tidepool;
+pub use tidepool as c008_a076;
 
 // c008_a077
 
