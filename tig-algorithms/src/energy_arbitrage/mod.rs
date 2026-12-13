@@ -150,7 +150,8 @@
 
 // c008_a076
 
-// c008_a077
+pub mod ucrh_ea_exact;
+pub use ucrh_ea_exact as c008_a077;
 
 // c008_a078
 
