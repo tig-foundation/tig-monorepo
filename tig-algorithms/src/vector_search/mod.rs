@@ -224,7 +224,8 @@
 
 // c004_a113
 
-// c004_a114
+pub mod ucrh_vs_exact;
+pub use ucrh_vs_exact as c004_a114;
 
 // c004_a115
 
