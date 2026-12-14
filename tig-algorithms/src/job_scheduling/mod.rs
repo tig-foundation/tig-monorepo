@@ -162,7 +162,8 @@
 
 // c007_a082
 
-// c007_a083
+pub mod job_talos_v8_3;
+pub use job_talos_v8_3 as c007_a083;
 
 // c007_a084
 
