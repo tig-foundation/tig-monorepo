@@ -160,7 +160,8 @@
 
 // c007_a081
 
-// c007_a082
+pub mod flash2_panther;
+pub use flash2_panther as c007_a082;
 
 // c007_a083
 
