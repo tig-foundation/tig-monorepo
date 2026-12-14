@@ -302,7 +302,8 @@
 
 // c001_a152
 
-// c001_a153
+pub mod sat_talos_v3;
+pub use sat_talos_v3 as c001_a153;
 
 // c001_a154
 
