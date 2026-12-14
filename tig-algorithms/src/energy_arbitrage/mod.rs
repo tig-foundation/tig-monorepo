@@ -152,7 +152,8 @@
 
 // c008_a077
 
-// c008_a078
+pub mod tidal_dispatch;
+pub use tidal_dispatch as c008_a078;
 
 // c008_a079
 
