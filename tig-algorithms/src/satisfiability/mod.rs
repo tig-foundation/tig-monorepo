@@ -304,7 +304,8 @@
 
 // c001_a153
 
-// c001_a154
+pub mod tekinon_v5;
+pub use tekinon_v5 as c001_a154;
 
 // c001_a155
 
