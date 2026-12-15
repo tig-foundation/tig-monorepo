@@ -286,7 +286,8 @@
 
 // c002_a144
 
-// c002_a145
+pub mod murelan_v5;
+pub use murelan_v5 as c002_a145;
 
 // c002_a146
 
