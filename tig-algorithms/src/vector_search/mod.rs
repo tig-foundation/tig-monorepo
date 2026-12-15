@@ -226,7 +226,8 @@
 
 // c004_a114
 
-// c004_a115
+pub mod daripal_omega;
+pub use daripal_omega as c004_a115;
 
 // c004_a116
 
