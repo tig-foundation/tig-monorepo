@@ -106,7 +106,8 @@
 
 // c005_a054
 
-// c005_a055
+pub mod zofogin_v6;
+pub use zofogin_v6 as c005_a055;
 
 // c005_a056
 
