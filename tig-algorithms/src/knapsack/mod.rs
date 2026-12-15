@@ -338,7 +338,8 @@
 
 // c003_a170
 
-// c003_a171
+pub mod vemiral_v4;
+pub use vemiral_v4 as c003_a171;
 
 // c003_a172
 
