@@ -288,7 +288,8 @@
 
 // c002_a145
 
-// c002_a146
+pub mod route_lumen;
+pub use route_lumen as c002_a146;
 
 // c002_a147
 
