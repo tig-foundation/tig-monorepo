@@ -172,7 +172,8 @@
 
 // c007_a087
 
-// c007_a088
+pub mod crisp3_panther;
+pub use crisp3_panther as c007_a088;
 
 // c007_a089
 
