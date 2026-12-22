@@ -308,7 +308,8 @@
 
 // c001_a155
 
-// c001_a156
+pub mod alpha_cinder_v1;
+pub use alpha_cinder_v1 as c001_a156;
 
 // c001_a157
 
