@@ -228,7 +228,8 @@
 
 // c004_a115
 
-// c004_a116
+pub mod daripal_v3;
+pub use daripal_v3 as c004_a116;
 
 // c004_a117
 
