@@ -162,7 +162,8 @@
 
 // c008_a082
 
-// c008_a083
+pub mod grid_lumen_steady;
+pub use grid_lumen_steady as c008_a083;
 
 // c008_a084
 
