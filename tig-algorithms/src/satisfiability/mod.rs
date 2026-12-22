@@ -310,7 +310,8 @@
 
 // c001_a156
 
-// c001_a157
+pub mod tekinon_v6;
+pub use tekinon_v6 as c001_a157;
 
 // c001_a158
 
