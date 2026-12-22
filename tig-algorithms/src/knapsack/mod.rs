@@ -342,7 +342,8 @@
 
 // c003_a172
 
-// c003_a173
+pub mod alpha_ballast_v2;
+pub use alpha_ballast_v2 as c003_a173;
 
 // c003_a174
 
