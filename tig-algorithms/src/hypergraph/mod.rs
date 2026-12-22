@@ -108,7 +108,8 @@
 
 // c005_a055
 
-// c005_a056
+pub mod cypher_freud_2;
+pub use cypher_freud_2 as c005_a056;
 
 // c005_a057
 
