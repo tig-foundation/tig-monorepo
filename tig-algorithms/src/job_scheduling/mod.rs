@@ -174,7 +174,8 @@
 
 // c007_a088
 
-// c007_a089
+pub mod lodunek_v7;
+pub use lodunek_v7 as c007_a089;
 
 // c007_a090
 
