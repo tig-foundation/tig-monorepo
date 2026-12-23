@@ -283,7 +283,8 @@ pub use murelan as c002_a123;
 
 // c002_a135
 
-// c002_a136
+pub mod longhaul2;
+pub use longhaul2 as c002_a136;
 
 // c002_a137
 
