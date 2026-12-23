@@ -168,7 +168,8 @@
 
 // c008_a085
 
-// c008_a086
+pub mod energy_talos_imp;
+pub use energy_talos_imp as c008_a086;
 
 // c008_a087
 

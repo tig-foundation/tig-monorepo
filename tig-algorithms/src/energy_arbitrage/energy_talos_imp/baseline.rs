@@ -1,0 +1,12 @@
+// c008 baseline track (10 batteries): congestion-priced DP engine, full SOC grid in the decision LP, no rolling refit (cheapest; matches the reference quality at a fraction of the CPU).
+// Engine (common.rs) descends from linepulse (Iain Jackson); the rolling refit, windowed table
+// recompilation and per-track tuning are new in ea_hybrid.
+use super::common::{run, Params};
+use anyhow::Result;
+use tig_challenges::energy_arbitrage::*;
+
+pub const P: Params = Params { rounds: 4, damp: 0.5, k_eff: 13, k_coarse: 5, roll_stride: 8, main_stride: 1, adaptive_soc_knots: false, solo_power_floor: 1.0, solo_charge_floor: None, solo_discharge_floor: None, solo_discharge_floor_window: None, solo_reciprocal: false, solo_slack_prune: false, precompute_deliverability_lines: false, spike_min: 0.05, smooth: 4, landing_actions: true, spike_fine: true, eg_recourse: true, eg_steps: 6, refit_every: 0, refit_window: 72, refit_w: 0.8, refit_skip_threshold: 0.0, screen_lines: true, screen_endgame_lines: false, aggregate_endgame_flows: false, aggregate_flow_nodes: false, fast_validate_lines: false, fast_roll_validate_lines: false, skip_validated_rollout_flow_check: false, coarse_half: false, far_after: 9999, rt_pilots: false, pilot_uniform_exact: false, deg_lp: false, skip_step_lp_primal_cleanup: false, reuse_step_lp_solution_for_rows: false, direct_step_row_coefficients: false, aggregate_terminal_salvage: 0.2, aggregate_fixed_kernel: false, dense_rt_pilot_count: 0, capstone_rt_pilot_count: 0, dual_headroom_scale: 0.0, skip_decision_lp_duals: false, skip_step_lp_flow_check: false, table_terminal_salvage_scale: 1.0, multiday_rt_pilots: false, conditional_headroom_weight: 0.0, pilot_price_hedge: 0.0, reuse_normalized_tables: true, pilot_battery_nodes_only: false, endpoint_feasible_fastpath: true, zero_anchored_actions: false, table_salvage_min_fleet: 60, spread_water_bias: 0.0, dense_spread_water_bias: false, multiday_price_aware_dual_smoothing: false, dense_price_aware_dual_smoothing: false, dense_regime_crossday_smoothing: false , multiday_duration_matched_water: false, dense_duration_matched_water: false, capstone_duration_matched_water: false, multiday_crossday_dual_smoothing: false, capstone_smooth_conditional_headroom: false, capstone_crossday_dual_smoothing: false , capstone_terminal_conditional_salvage: false };
+
+pub fn solve(ch: &Challenge, save: &dyn Fn(&Solution) -> Result<()>) -> Result<()> {
+    run(ch, save, Params { aggregate_fixed_kernel: true, skip_validated_rollout_flow_check: true, skip_decision_lp_duals: true, ..P })
+}
