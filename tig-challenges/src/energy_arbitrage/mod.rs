@@ -493,6 +493,43 @@ mod tests {
         }
     }
 
+    /// Capstone instances where the energy_v1 baseline used to emit an action
+    /// whose recomputed line flow exceeded the limit by ~1e-15 (rounding drift
+    /// between its incrementally tracked flows and the verifier's recomputation),
+    /// failing verification for every solution on those nonces.
+    #[test]
+    fn test_capstone_baseline_flow_rounding() {
+        let seeds: [[u8; 32]; 3] = [
+            // nonce 60356: "Line 91 flow limit violated: |23.59| > 23.59"
+            [
+                66, 33, 191, 121, 177, 154, 135, 0, 29, 175, 254, 68, 173, 90, 93, 152, 95, 9,
+                100, 115, 22, 119, 144, 216, 226, 23, 99, 89, 246, 38, 230, 173,
+            ],
+            // nonce 35777: "Line 140 flow limit violated: |17.89| > 17.89"
+            [
+                227, 30, 184, 237, 86, 58, 50, 204, 113, 85, 56, 239, 254, 153, 146, 172, 6,
+                237, 139, 240, 205, 113, 141, 88, 242, 234, 37, 195, 181, 99, 221, 104,
+            ],
+            // nonce 47963: "Line 117 flow limit violated: |22.20| > 22.20"
+            [
+                96, 123, 76, 212, 38, 129, 230, 157, 96, 40, 197, 140, 217, 126, 67, 49, 173, 46,
+                128, 164, 204, 67, 217, 173, 221, 64, 0, 42, 98, 156, 118, 106,
+            ],
+        ];
+        for seed in seeds {
+            let challenge = Challenge::generate_instance(
+                &seed,
+                &Track {
+                    s: Scenario::CAPSTONE,
+                },
+            )
+            .unwrap();
+            if let Err(e) = challenge.compute_baseline() {
+                panic!("capstone baseline failed for seed {:?}: {}", seed, e);
+            }
+        }
+    }
+
     #[test]
     fn benchmark_baselines() {
         let scenarios = [

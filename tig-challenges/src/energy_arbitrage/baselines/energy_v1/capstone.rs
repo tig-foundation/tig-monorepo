@@ -172,7 +172,12 @@ fn enforce_flow_feasibility(challenge: &Challenge, state: &State, mut action: Ve
     let mut flows = compute_flows(challenge, state, &action);
 
     for _ in 0..MAX_FLOW_ADJUST_ITERS {
-        let Some(violation) = most_violated_line(challenge, &action, &flows) else {
+        // Incrementally tracked flows can drift from a fresh recomputation by
+        // rounding; only accept once the verifier's exact computation agrees.
+        let Some(violation) = most_violated_line(challenge, &action, &flows).or_else(|| {
+            flows = compute_flows(challenge, state, &action);
+            most_violated_line(challenge, &action, &flows)
+        }) else {
             return Ok(action);
         };
         let old_action = action.clone();
@@ -192,7 +197,7 @@ fn enforce_flow_feasibility(challenge: &Challenge, state: &State, mut action: Ve
         }
     }
 
-    if most_violated_line(challenge, &action, &flows).is_none() {
+    if is_flow_feasible(challenge, state, &action) {
         return Ok(action);
     }
 
@@ -204,7 +209,10 @@ fn enforce_flow_feasibility(challenge: &Challenge, state: &State, mut action: Ve
     let mut proj_flows = compute_flows(challenge, state, &projected);
 
     for _ in 0..MAX_FLOW_ADJUST_ITERS {
-        let Some(violation) = most_violated_line(challenge, &projected, &proj_flows) else {
+        let Some(violation) = most_violated_line(challenge, &projected, &proj_flows).or_else(|| {
+            proj_flows = compute_flows(challenge, state, &projected);
+            most_violated_line(challenge, &projected, &proj_flows)
+        }) else {
             return Ok(projected);
         };
 
@@ -242,7 +250,7 @@ fn enforce_flow_feasibility(challenge: &Challenge, state: &State, mut action: Ve
         }
     }
 
-    if most_violated_line(challenge, &projected, &proj_flows).is_none() {
+    if is_flow_feasible(challenge, state, &projected) {
         return Ok(projected);
     }
 
