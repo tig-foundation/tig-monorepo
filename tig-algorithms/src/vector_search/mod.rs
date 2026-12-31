@@ -244,7 +244,8 @@ pub use daripal as c004_a111;
 
 // c004_a112
 
-// c004_a113
+pub mod daripal_v2;
+pub use daripal_v2 as c004_a113;
 
 // c004_a114
 
